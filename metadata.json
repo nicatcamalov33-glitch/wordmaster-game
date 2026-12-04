@@ -1,0 +1,6 @@
+{
+  "name": "WordMaster Pro",
+  "description": "Premium dark-themed word puzzle and real-time multiplayer gaming platform featuring five modes, daily global leaderboards, custom tournaments, and procedural audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
