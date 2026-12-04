@@ -1,3 +1,79 @@
 <resources>
     <string name="app_name">WordMaster Pro</string>
+    <string name="brand_wordmark">WORDMASTER PRO</string>
+    <string name="brand_tagline">Competitive Word Puzzles &amp; Live Duels</string>
+
+    <!-- Auth -->
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Connecting to Google…</string>
+    <string name="auth_checking_session">Checking saved session…</string>
+    <string name="auth_subtitle">Sync your stats, climb global daily leaderboards, and battle players worldwide in real time.</string>
+    <string name="auth_feature_modes">5 Game Modes</string>
+    <string name="auth_feature_multiplayer">Live Multiplayer</string>
+    <string name="auth_feature_daily">Global Daily Ranks</string>
+    <string name="auth_error_missing_config">Google Sign-In configuration is missing. Please verify Firebase setup.</string>
+
+    <!-- Navigation -->
+    <string name="nav_play">Play</string>
+    <string name="nav_battle">Battle</string>
+    <string name="nav_rankings">Daily</string>
+    <string name="nav_store">Store</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Modes -->
+    <string name="mode_word_challenge">Word Challenge</string>
+    <string name="mode_word_challenge_desc">Build as many valid words as possible before time runs out.</string>
+    <string name="mode_word_detective">Word Detective</string>
+    <string name="mode_word_detective_desc">Crack mystery words with smart clues and progressive hints.</string>
+    <string name="mode_word_master">Word Master</string>
+    <string name="mode_word_master_desc">Solve interconnected crossword grids across three sizes.</string>
+    <string name="mode_speed_battle">Speed Battle</string>
+    <string name="mode_speed_battle_desc">Race head-to-head on identical letters with live scoring.</string>
+    <string name="mode_daily_challenge">Daily Challenge</string>
+    <string name="mode_daily_challenge_desc">One global puzzle every day. Build streaks and top the board.</string>
+
+    <!-- Common Actions -->
+    <string name="action_play_now">Play Now</string>
+    <string name="action_submit">Submit</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_play_again">Play Again</string>
+    <string name="action_done">Done</string>
+    <string name="action_hint">Hint</string>
+    <string name="action_tiles">Tiles</string>
+    <string name="action_wheel">Wheel</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_copy_code">Copy Code</string>
+    <string name="action_share_code">Share</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_unlock_preview">Unlock Preview (Free)</string>
+    <string name="action_unlocked">Unlocked</string>
+    <string name="action_apply_theme">Apply Theme</string>
+    <string name="action_active_theme">Active</string>
+
+    <!-- Battle -->
+    <string name="battle_quick_match">Quick Public Match</string>
+    <string name="battle_create_private">Create Private Room</string>
+    <string name="battle_join_code">Join by Invite Code</string>
+    <string name="battle_practice_bot">Play Practice Bot</string>
+    <string name="battle_bot_badge">PRACTICE BOT</string>
+    <string name="battle_waiting_opponent">Waiting for opponent…</string>
+    <string name="battle_first_finder">FIRST +20</string>
+
+    <!-- Store -->
+    <string name="store_title">Pro Store</string>
+    <string name="store_preview_notice">Play Billing-ready architecture • Free test unlocks enabled</string>
+    <string name="store_fair_play">Fair Play Promise: Strictly cosmetic &amp; extra puzzle content. Zero pay-to-win or gambling.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_hero_banner">WordMaster Pro glowing tile arena banner</string>
+    <string name="cd_player_avatar">Player avatar</string>
+    <string name="cd_toggle_music">Toggle background music</string>
+    <string name="cd_toggle_sfx">Toggle sound effects</string>
+    <string name="cd_backspace">Delete last letter</string>
+    <string name="cd_shuffle_letters">Shuffle letter rack</string>
+    <string name="cd_switch_input">Switch between tap tiles and swipe wheel</string>
 </resources>

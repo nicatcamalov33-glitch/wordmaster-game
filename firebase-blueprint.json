@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, statistics, achievements, and optional test entitlements (contains no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Player chosen username (2-24 chars)." },
+        "avatarId": { "type": "string", "description": "Selected avatar preset key." },
+        "totalPoints": { "type": "integer", "description": "Lifetime cumulative points." },
+        "xp": { "type": "integer", "description": "Experience points for player level calculation." },
+        "level": { "type": "integer", "description": "Current player level." },
+        "rankRating": { "type": "integer", "description": "Competitive ELO rating for Speed Battle." },
+        "gamesPlayed": { "type": "integer", "description": "Total completed games across all modes." },
+        "wins": { "type": "integer", "description": "Speed Battle wins." },
+        "losses": { "type": "integer", "description": "Speed Battle losses." },
+        "draws": { "type": "integer", "description": "Speed Battle draws." },
+        "dailyStreak": { "type": "integer", "description": "Current consecutive UTC daily challenge streak." },
+        "longestStreak": { "type": "integer", "description": "Best recorded daily streak." },
+        "lastDailyDate": { "type": "string", "description": "UTC date key YYYY-MM-DD of latest daily challenge." },
+        "bestWordChallenge": { "type": "integer", "description": "Personal best score in Word Challenge." },
+        "bestWordDetective": { "type": "integer", "description": "Personal best score in Word Detective." },
+        "bestWordMaster": { "type": "integer", "description": "Personal best score in Word Master." },
+        "bestSpeedBattle": { "type": "integer", "description": "Personal best score in Speed Battle." },
+        "bestDailyChallenge": { "type": "integer", "description": "Personal best score in Daily Challenge." },
+        "totalWordsFound": { "type": "integer", "description": "Cumulative valid words submitted." },
+        "rareWordsFound": { "type": "integer", "description": "Cumulative rare or difficult words submitted." },
+        "bestWord": { "type": "string", "description": "Longest or highest-scoring word discovered." },
+        "words3Count": { "type": "integer", "description": "Count of 3-letter words found." },
+        "words4Count": { "type": "integer", "description": "Count of 4-letter words found." },
+        "words5Count": { "type": "integer", "description": "Count of 5-letter words found." },
+        "words6Count": { "type": "integer", "description": "Count of 6-letter words found." },
+        "words7PlusCount": { "type": "integer", "description": "Count of 7+ letter words found." },
+        "unlockedAchievements": { "type": "array", "description": "Bounded list of unlocked achievement IDs." },
+        "unlockedEntitlements": { "type": "array", "description": "Bounded list of unlocked storefront preview SKUs." },
+        "activeThemeId": { "type": "string", "description": "Selected dark theme identifier." },
+        "detectiveLevel": { "type": "integer", "description": "Highest unlocked Word Detective level." },
+        "crosswordSolvedIds": { "type": "array", "description": "IDs of solved Word Master crossword puzzles." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp)." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarId",
+        "totalPoints",
+        "xp",
+        "level",
+        "rankRating",
+        "gamesPlayed",
+        "wins",
+        "losses",
+        "draws",
+        "dailyStreak",
+        "longestStreak",
+        "activeThemeId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerRanking": {
+      "title": "PlayerRanking",
+      "description": "Public competitive ranking card separated from private profile data (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "rankRating": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "level": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "dailyStreak": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "avatarId",
+        "rankRating",
+        "totalPoints",
+        "level",
+        "wins",
+        "dailyStreak",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed game or battle record stored under a player's history subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": {
+          "type": "string",
+          "enum": ["WORD_CHALLENGE", "WORD_DETECTIVE", "WORD_MASTER", "SPEED_BATTLE", "DAILY_CHALLENGE", "TOURNAMENT"]
+        },
+        "score": { "type": "integer" },
+        "opponentName": { "type": "string" },
+        "opponentScore": { "type": "integer" },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "DRAW", "SOLO"] },
+        "botMatch": { "type": "boolean" },
+        "wordsFoundCount": { "type": "integer" },
+        "bestWord": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "score",
+        "outcome",
+        "botMatch",
+        "wordsFoundCount",
+        "durationSec",
+        "createdAt"
+      ]
+    },
+    "BattleRoom": {
+      "title": "BattleRoom",
+      "description": "Real-time two-player Speed Battle multiplayer room keyed by 6-character roomCode.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "status": { "type": "string", "enum": ["WAITING", "COUNTDOWN", "ACTIVE", "FINISHED", "CANCELLED"] },
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostAvatarId": { "type": "string" },
+        "hostScore": { "type": "integer" },
+        "hostWords": { "type": "array" },
+        "guestUid": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestAvatarId": { "type": "string" },
+        "guestScore": { "type": "integer" },
+        "guestWords": { "type": "array" },
+        "memberUids": { "type": "array" },
+        "letters": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "winnerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode",
+        "visibility",
+        "status",
+        "hostUid",
+        "hostName",
+        "hostAvatarId",
+        "hostScore",
+        "hostWords",
+        "guestScore",
+        "guestWords",
+        "memberUids",
+        "letters",
+        "durationSec",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyEntry": {
+      "title": "DailyEntry",
+      "description": "Global daily challenge leaderboard entry (one per user per UTC date).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string", "description": "UTC date YYYY-MM-DD." },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "score": { "type": "integer" },
+        "wordsFound": { "type": "integer" },
+        "bestWord": { "type": "string" },
+        "elapsedSec": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "displayName",
+        "avatarId",
+        "score",
+        "wordsFound",
+        "bestWord",
+        "elapsedSec",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Custom multi-player tournament room keyed by 6-character code.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "letters": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "title",
+        "hostUid",
+        "hostName",
+        "letters",
+        "durationSec",
+        "visibility",
+        "status",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentEntry": {
+      "title": "TournamentEntry",
+      "description": "Single player's verified score submission within a custom tournament.",
+      "type": "object",
+      "properties": {
+        "tournamentCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "score": { "type": "integer" },
+        "wordsFound": { "type": "integer" },
+        "bestWord": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournamentCode",
+        "userId",
+        "displayName",
+        "avatarId",
+        "score",
+        "wordsFound",
+        "bestWord",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profiles, progress, stats, achievements, and entitlements."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Owner-isolated match and solo session history."
+    },
+    "/playerRankings/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerRanking" },
+      "description": "Public non-PII competitive player ranking cards."
+    },
+    "/battleRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/BattleRoom" },
+      "description": "Live two-player Speed Battle rooms with anti-cheat score delta validation."
+    },
+    "/dailyEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyEntry" },
+      "description": "Global daily challenge leaderboard entries keyed by YYYY-MM-DD_uid."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Custom multi-player word tournaments keyed by 6-char room code."
+    },
+    "/tournaments/{tournamentId}/entries/{entryUid}": {
+      "schema": { "$ref": "#/entities/TournamentEntry" },
+      "description": "Score entries submitted by tournament members."
+    }
+  }
+}

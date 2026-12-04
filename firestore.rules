@@ -1,0 +1,531 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 8 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 100000000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             data.rankRating is int && data.rankRating >= 0 && data.rankRating <= 10000 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.losses is int && data.losses >= 0 && data.losses <= 1000000 &&
+             data.draws is int && data.draws >= 0 && data.draws <= 1000000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+             (!('lastDailyDate' in data) || (data.lastDailyDate is string && data.lastDailyDate.size() <= 16)) &&
+             (!('bestWordChallenge' in data) || (data.bestWordChallenge is int && data.bestWordChallenge >= 0 && data.bestWordChallenge <= 100000)) &&
+             (!('bestWordDetective' in data) || (data.bestWordDetective is int && data.bestWordDetective >= 0 && data.bestWordDetective <= 100000)) &&
+             (!('bestWordMaster' in data) || (data.bestWordMaster is int && data.bestWordMaster >= 0 && data.bestWordMaster <= 100000)) &&
+             (!('bestSpeedBattle' in data) || (data.bestSpeedBattle is int && data.bestSpeedBattle >= 0 && data.bestSpeedBattle <= 100000)) &&
+             (!('bestDailyChallenge' in data) || (data.bestDailyChallenge is int && data.bestDailyChallenge >= 0 && data.bestDailyChallenge <= 100000)) &&
+             (!('totalWordsFound' in data) || (data.totalWordsFound is int && data.totalWordsFound >= 0 && data.totalWordsFound <= 10000000)) &&
+             (!('rareWordsFound' in data) || (data.rareWordsFound is int && data.rareWordsFound >= 0 && data.rareWordsFound <= 10000000)) &&
+             (!('bestWord' in data) || (data.bestWord is string && data.bestWord.size() <= 24)) &&
+             (!('words3Count' in data) || (data.words3Count is int && data.words3Count >= 0 && data.words3Count <= 10000000)) &&
+             (!('words4Count' in data) || (data.words4Count is int && data.words4Count >= 0 && data.words4Count <= 10000000)) &&
+             (!('words5Count' in data) || (data.words5Count is int && data.words5Count >= 0 && data.words5Count <= 10000000)) &&
+             (!('words6Count' in data) || (data.words6Count is int && data.words6Count >= 0 && data.words6Count <= 10000000)) &&
+             (!('words7PlusCount' in data) || (data.words7PlusCount is int && data.words7PlusCount >= 0 && data.words7PlusCount <= 10000000)) &&
+             (!('unlockedAchievements' in data) || isValidBoundedStringList(data.unlockedAchievements, 64)) &&
+             (!('unlockedEntitlements' in data) || isValidBoundedStringList(data.unlockedEntitlements, 32)) &&
+             data.activeThemeId is string && data.activeThemeId.size() >= 1 && data.activeThemeId.size() <= 32 &&
+             (!('detectiveLevel' in data) || (data.detectiveLevel is int && data.detectiveLevel >= 1 && data.detectiveLevel <= 500)) &&
+             (!('crosswordSolvedIds' in data) || isValidBoundedStringList(data.crosswordSolvedIds, 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlayerRanking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.rankRating is int && data.rankRating >= 0 && data.rankRating <= 10000 &&
+             data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 100000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatchRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.mode in ['WORD_CHALLENGE', 'WORD_DETECTIVE', 'WORD_MASTER', 'SPEED_BATTLE', 'DAILY_CHALLENGE', 'TOURNAMENT'] &&
+             data.score is int && data.score >= 0 && data.score <= 50000 &&
+             (!('opponentName' in data) || (data.opponentName is string && data.opponentName.size() <= 40)) &&
+             (!('opponentScore' in data) || (data.opponentScore is int && data.opponentScore >= 0 && data.opponentScore <= 50000)) &&
+             data.outcome in ['WIN', 'LOSS', 'DRAW', 'SOLO'] &&
+             data.botMatch is bool &&
+             data.wordsFoundCount is int && data.wordsFoundCount >= 0 && data.wordsFoundCount <= 500 &&
+             (!('bestWord' in data) || (data.bestWord is string && data.bestWord.size() <= 24)) &&
+             data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 3600 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBattleRoom(data) {
+      return isValidRoomCode(data.roomCode) &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             data.status in ['WAITING', 'COUNTDOWN', 'ACTIVE', 'FINISHED', 'CANCELLED'] &&
+             data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 30 &&
+             data.hostAvatarId is string && data.hostAvatarId.size() >= 1 && data.hostAvatarId.size() <= 32 &&
+             data.hostScore is int && data.hostScore >= 0 && data.hostScore <= 25000 &&
+             isValidBoundedStringList(data.hostWords, 120) &&
+             (!('guestUid' in data) || (data.guestUid is string && data.guestUid.size() >= 1 && data.guestUid.size() <= 128)) &&
+             (!('guestName' in data) || (data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 30)) &&
+             (!('guestAvatarId' in data) || (data.guestAvatarId is string && data.guestAvatarId.size() >= 1 && data.guestAvatarId.size() <= 32)) &&
+             data.guestScore is int && data.guestScore >= 0 && data.guestScore <= 25000 &&
+             isValidBoundedStringList(data.guestWords, 120) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2 &&
+             data.memberUids[0] is string &&
+             data.letters is string && data.letters.size() >= 7 && data.letters.size() <= 10 &&
+             data.letters.matches('^[A-Z]+$') &&
+             data.durationSec is int && data.durationSec >= 30 && data.durationSec <= 180 &&
+             (!('winnerUid' in data) || (data.winnerUid is string && data.winnerUid.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             (!('startedAt' in data) || isValidTimestamp(data.startedAt)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.score is int && data.score >= 0 && data.score <= 25000 &&
+             data.wordsFound is int && data.wordsFound >= 0 && data.wordsFound <= 200 &&
+             data.bestWord is string && data.bestWord.size() <= 24 &&
+             data.elapsedSec is int && data.elapsedSec >= 1 && data.elapsedSec <= 600 &&
+             data.visibility == 'PUBLIC' &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTournament(data) {
+      return isValidRoomCode(data.code) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 40 &&
+             data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 30 &&
+             data.letters is string && data.letters.size() >= 7 && data.letters.size() <= 10 &&
+             data.letters.matches('^[A-Z]+$') &&
+             data.durationSec is int && data.durationSec >= 30 && data.durationSec <= 180 &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             data.status in ['OPEN', 'CLOSED'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 32 &&
+             data.memberUids[0] is string &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTournamentEntry(data) {
+      return isValidRoomCode(data.tournamentCode) &&
+             data.userId is string && data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+             data.score is int && data.score >= 0 && data.score <= 25000 &&
+             data.wordsFound is int && data.wordsFound >= 0 && data.wordsFound <= 200 &&
+             data.bestWord is string && data.bestWord.size() <= 24 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Owner-isolated user profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'totalPoints', 'xp', 'level',
+                         'rankRating', 'gamesPlayed', 'wins', 'losses', 'draws',
+                         'dailyStreak', 'longestStreak', 'activeThemeId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'totalPoints', 'xp', 'level',
+                         'rankRating', 'gamesPlayed', 'wins', 'losses', 'draws',
+                         'dailyStreak', 'longestStreak', 'lastDailyDate',
+                         'bestWordChallenge', 'bestWordDetective', 'bestWordMaster',
+                         'bestSpeedBattle', 'bestDailyChallenge',
+                         'totalWordsFound', 'rareWordsFound', 'bestWord',
+                         'words3Count', 'words4Count', 'words5Count', 'words6Count', 'words7PlusCount',
+                         'unlockedAchievements', 'unlockedEntitlements', 'activeThemeId',
+                         'detectiveLevel', 'crosswordSolvedIds', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'totalPoints', 'xp', 'level',
+                         'rankRating', 'gamesPlayed', 'wins', 'losses', 'draws',
+                         'dailyStreak', 'longestStreak', 'lastDailyDate',
+                         'bestWordChallenge', 'bestWordDetective', 'bestWordMaster',
+                         'bestSpeedBattle', 'bestDailyChallenge',
+                         'totalWordsFound', 'rareWordsFound', 'bestWord',
+                         'words3Count', 'words4Count', 'words5Count', 'words6Count', 'words7PlusCount',
+                         'unlockedAchievements', 'unlockedEntitlements', 'activeThemeId',
+                         'detectiveLevel', 'crosswordSolvedIds', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Owner-isolated match history subcollection
+      match /matches/{matchId} {
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         isValidMatchRecord(incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'mode', 'score', 'outcome', 'botMatch',
+                           'wordsFoundCount', 'durationSec', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'mode', 'score', 'opponentName', 'opponentScore',
+                           'outcome', 'botMatch', 'wordsFoundCount', 'bestWord',
+                           'durationSec', 'createdAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(matchId);
+      }
+    }
+
+    // 2. Public non-PII competitive player rankings
+    match /playerRankings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+                    (request.auth.uid == userId || existing().visibility == 'PUBLIC');
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPlayerRanking(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'rankRating',
+                         'totalPoints', 'level', 'wins', 'dailyStreak',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'rankRating',
+                         'totalPoints', 'level', 'wins', 'dailyStreak',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPlayerRanking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'rankRating',
+                         'totalPoints', 'level', 'wins', 'dailyStreak',
+                         'visibility', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 3. Real-time Speed Battle multiplayer rooms (doc ID == roomCode)
+    match /battleRooms/{roomId} {
+      allow get: if isSignedIn() && isValidRoomCode(roomId) &&
+                    (existing().visibility == 'PUBLIC' ||
+                     existing().status == 'WAITING' ||
+                     request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn() &&
+                     ((existing().visibility == 'PUBLIC' && existing().status == 'WAITING') ||
+                      request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidBattleRoom(incoming()) &&
+                       incoming().roomCode == roomId &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       incoming().hostScore == 0 &&
+                       incoming().guestScore == 0 &&
+                       incoming().hostWords.size() == 0 &&
+                       incoming().guestWords.size() == 0 &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid &&
+                       !('guestUid' in incoming()) &&
+                       !('winnerUid' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'roomCode', 'visibility', 'status', 'hostUid', 'hostName',
+                         'hostAvatarId', 'hostScore', 'hostWords', 'guestScore',
+                         'guestWords', 'memberUids', 'letters', 'durationSec',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomCode', 'visibility', 'status', 'hostUid', 'hostName',
+                         'hostAvatarId', 'hostScore', 'hostWords', 'guestScore',
+                         'guestWords', 'memberUids', 'letters', 'durationSec',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidBattleRoom(incoming()) &&
+                       // Terminal state locking
+                       !(existing().status in ['FINISHED', 'CANCELLED']) &&
+                       // Immutable core fields
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().letters == existing().letters &&
+                       incoming().durationSec == existing().durationSec &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Guest joins a WAITING room -> COUNTDOWN
+                         (
+                           existing().status == 'WAITING' &&
+                           !('guestUid' in existing()) &&
+                           request.auth.uid != existing().hostUid &&
+                           incoming().guestUid == request.auth.uid &&
+                           incoming().status == 'COUNTDOWN' &&
+                           incoming().memberUids.size() == 2 &&
+                           incoming().memberUids.hasAll([existing().hostUid, request.auth.uid]) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'guestUid', 'guestName', 'guestAvatarId', 'memberUids',
+                             'status', 'startedAt', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Participant transitions COUNTDOWN -> ACTIVE
+                         (
+                           existing().status == 'COUNTDOWN' &&
+                           request.auth.uid in existing().memberUids &&
+                           incoming().status == 'ACTIVE' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'startedAt', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 3: Host submits validated word (anti-cheat delta cap)
+                         (
+                           existing().status == 'ACTIVE' &&
+                           request.auth.uid == existing().hostUid &&
+                           incoming().hostScore >= existing().hostScore &&
+                           incoming().hostScore <= existing().hostScore + 500 &&
+                           incoming().hostWords.size() >= existing().hostWords.size() &&
+                           incoming().hostWords.size() <= existing().hostWords.size() + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'hostScore', 'hostWords', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 4: Guest submits validated word (anti-cheat delta cap)
+                         (
+                           existing().status == 'ACTIVE' &&
+                           'guestUid' in existing() &&
+                           request.auth.uid == existing().guestUid &&
+                           incoming().guestScore >= existing().guestScore &&
+                           incoming().guestScore <= existing().guestScore + 500 &&
+                           incoming().guestWords.size() >= existing().guestWords.size() &&
+                           incoming().guestWords.size() <= existing().guestWords.size() + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'guestScore', 'guestWords', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 5: Participant finishes ACTIVE match
+                         (
+                           existing().status == 'ACTIVE' &&
+                           request.auth.uid in existing().memberUids &&
+                           incoming().status == 'FINISHED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'winnerUid', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 6: Host cancels WAITING room
+                         (
+                           existing().status == 'WAITING' &&
+                           request.auth.uid == existing().hostUid &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidRoomCode(roomId) &&
+                       existing().hostUid == request.auth.uid &&
+                       existing().status in ['WAITING', 'CANCELLED'];
+    }
+
+    // 4. Global daily challenge leaderboard entries (doc ID == YYYY-MM-DD_uid)
+    match /dailyEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidDailyEntry(incoming()) &&
+                       entryId == incoming().dateKey + '_' + request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'dateKey', 'displayName', 'avatarId', 'score',
+                         'wordsFound', 'bestWord', 'elapsedSec', 'visibility', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dateKey', 'displayName', 'avatarId', 'score',
+                         'wordsFound', 'bestWord', 'elapsedSec', 'visibility', 'createdAt'
+                       ]);
+
+      // One immutable ranked daily submission per UTC day
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+    }
+
+    // 5. Custom multi-player tournaments (doc ID == 6-char code)
+    match /tournaments/{tournamentId} {
+      allow get: if isSignedIn() && isValidRoomCode(tournamentId) &&
+                    (existing().visibility == 'PUBLIC' ||
+                     existing().status == 'OPEN' ||
+                     request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'PUBLIC' ||
+                      request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(tournamentId) &&
+                       isValidTournament(incoming()) &&
+                       incoming().code == tournamentId &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'code', 'title', 'hostUid', 'hostName', 'letters',
+                         'durationSec', 'visibility', 'status', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'code', 'title', 'hostUid', 'hostName', 'letters',
+                         'durationSec', 'visibility', 'status', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(tournamentId) &&
+                       isValidTournament(incoming()) &&
+                       existing().status != 'CLOSED' &&
+                       incoming().code == existing().code &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().letters == existing().letters &&
+                       incoming().durationSec == existing().durationSec &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Player joins an OPEN tournament
+                         (
+                           existing().status == 'OPEN' &&
+                           !(request.auth.uid in existing().memberUids) &&
+                           request.auth.uid in incoming().memberUids &&
+                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                           incoming().memberUids.hasAll(existing().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         ) ||
+                         // Action 2: Host closes tournament
+                         (
+                           request.auth.uid == existing().hostUid &&
+                           incoming().status == 'CLOSED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidRoomCode(tournamentId) &&
+                       existing().hostUid == request.auth.uid;
+
+      // Score entries subcollection (one per member UID)
+      match /entries/{entryUid} {
+        allow get: if isSignedIn() && isValidRoomCode(tournamentId) && isValidId(entryUid);
+        allow list: if isSignedIn() && existing().tournamentCode == tournamentId;
+
+        allow create: if isOwner(entryUid) &&
+                         isValidRoomCode(tournamentId) &&
+                         isValidId(entryUid) &&
+                         isValidTournamentEntry(incoming()) &&
+                         incoming().tournamentCode == tournamentId &&
+                         incoming().keys().hasAll([
+                           'tournamentCode', 'userId', 'displayName', 'avatarId',
+                           'score', 'wordsFound', 'bestWord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'tournamentCode', 'userId', 'displayName', 'avatarId',
+                           'score', 'wordsFound', 'bestWord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         exists(/databases/$(database)/documents/tournaments/$(tournamentId)) &&
+                         get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'OPEN' &&
+                         request.auth.uid in get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.memberUids;
+
+        allow update: if isOwner(entryUid) &&
+                         isValidRoomCode(tournamentId) &&
+                         isValidId(entryUid) &&
+                         isValidTournamentEntry(incoming()) &&
+                         incoming().tournamentCode == existing().tournamentCode &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().score >= existing().score &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'avatarId', 'score', 'wordsFound', 'bestWord', 'updatedAt'
+                         ]) &&
+                         get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'OPEN';
+
+        allow delete: if isOwner(entryUid) && isValidRoomCode(tournamentId) && isValidId(entryUid);
+      }
+    }
+  }
+}
